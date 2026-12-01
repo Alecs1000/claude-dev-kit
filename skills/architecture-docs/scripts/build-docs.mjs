@@ -145,7 +145,9 @@ export function build(project, { requirePdf = false, engine = 'auto' } = {}) {
 
   // HTML document
   const parts = [];
-  const typ = ['#set page(paper: "a4", margin: 2cm)', '#set text(lang: "it")', '= Documentazione di architettura', ''];
+  // Typst: one page per diagram, landscape for wide ones, image scaled to fit the page.
+  const typ = ['#set page(paper: "a4", margin: 2cm)', '#set text(lang: "it")', ''];
+  let typIndex = 0;
   for (const f of sources) {
     const title = TITLES[f] || f;
     const svgName = f.replace(/\.(mmd|d2)$/, '.svg');
@@ -154,7 +156,17 @@ export function build(project, { requirePdf = false, engine = 'auto' } = {}) {
     // Diagrams much wider than tall (typical for dependency graphs) get a landscape page.
     const wide = hasSvg && aspectRatio(body) > 1.6;
     parts.push(`<section${wide ? ' class="wide"' : ''}><h2>${esc(title)}</h2><p class="src">Sorgente: <code>${f}</code></p>${body}</section>`);
-    typ.push(`== ${title}`, hasSvg ? `#image("${svgName}", width: 100%)` : `#raw(read("${f}"), block: true)`, '');
+    const intro = typIndex++ === 0 ? ['= Documentazione di architettura', 'Generata da `architecture-docs`. Non modificare a mano.', ''] : [];
+    typ.push(
+      `#page(flipped: ${wide})[`,
+      ...intro,
+      `== ${title}`,
+      `Sorgente: \`${f}\``,
+      '',
+      hasSvg ? `#align(center, image("${svgName}", width: 100%, height: ${intro.length ? '70%' : '80%'}, fit: "contain"))` : `#raw(read("${f}"), block: true)`,
+      ']',
+      '',
+    );
   }
   const html = `<!doctype html>
 <html lang="it"><head><meta charset="utf-8"><title>Documentazione di architettura</title>
