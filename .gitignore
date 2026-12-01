@@ -1,7 +1,12 @@
 node_modules/
 .DS_Store
-# Rendered output of the sample project (text sources stay committed)
-examples/sample-project/docs/generated/*.html
-examples/sample-project/docs/generated/*.typ
-examples/sample-project/docs/generated/*.svg
-examples/sample-project/docs/generated/*.pdf
+# Rendered output of the examples (text sources in docs/generated stay committed)
+examples/*/docs/generated/*.html
+examples/*/docs/generated/*.typ
+examples/*/docs/generated/*.svg
+examples/*/docs/generated/*.pdf
+# Example app build output
+examples/*/node_modules/
+examples/*/.next/
+examples/*/next-env.d.ts
+examples/*/*.tsbuildinfo

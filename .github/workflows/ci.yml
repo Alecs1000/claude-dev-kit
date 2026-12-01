@@ -18,15 +18,24 @@ jobs:
           node-version: 20
       - name: Validate kit skills
         run: node scripts/check-skills.mjs
+      - name: Install diagram renderers (macOS only)
+        if: runner.os == 'macOS'
+        run: |
+          brew install d2
+          npm install -g @mermaid-js/mermaid-cli@12.2.0
       - name: Unit tests (installer, docs generator, freshness check, PDF, hooks)
         run: node --test tests/installer.test.mjs tests/docs.test.mjs
         env:
           # GitHub-hosted runners ship Google Chrome, so the PDF test must run, not skip.
           REQUIRE_PDF: '1'
+          # Diagram rendering is mandatory where the renderers were installed above.
+          REQUIRE_RENDER: ${{ runner.os == 'macOS' && '1' || '0' }}
       - name: Installer dry-run
         run: node install/install.mjs --dry-run --home "${{ runner.temp }}/home"
-      - name: Docs freshness on the sample project
-        run: node scripts/docs-freshness.mjs --project examples/sample-project
+      - name: Docs freshness on the examples
+        run: |
+          node scripts/docs-freshness.mjs --project examples/sample-project
+          node scripts/docs-freshness.mjs --project examples/studio-booking
       - name: PowerShell wrapper dry-run
         if: runner.os == 'Windows'
         shell: pwsh
@@ -52,3 +61,20 @@ jobs:
           cp templates/gates-leaf.md "$RUNNER_TEMP/GATES.md"
           node scripts/gate-check.mjs --status "$RUNNER_TEMP/GATES.md" || true
           npm test
+
+  example-app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/studio-booking
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'

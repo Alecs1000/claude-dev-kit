@@ -16,7 +16,7 @@ try {
   process.exit(0);
 }
 const files = status.split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
-const sourceChanged = files.some((f) => /^(src|app|lib)\/|schema\.prisma$|migrations\//.test(f));
+const sourceChanged = files.some((f) => /^(src|app|pages|components|lib|hooks|utils|server|services|features|modules|db|database)\/|schema\.(prisma|sql)$|migrations\//.test(f));
 const docsChanged = files.some((f) => f.startsWith('docs/generated/'));
 if (sourceChanged && !docsChanged) {
   console.log(JSON.stringify({ systemMessage: 'Sono cambiati file in src/ o nello schema: ricordati di eseguire /docs per rigenerare docs/generated/.' }));

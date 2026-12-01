@@ -59,7 +59,8 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 | `templates/gitignore-additions.txt` | Righe da aggiungere al `.gitignore` (`cook/`, stato degli agenti) |
 | `templates/github-workflow-docs.yml` | Workflow di CI per `docs-freshness-check` |
 | `scripts/` | `build-docs.mjs`, `docs-freshness.mjs`, `check-skills.mjs` |
-| `examples/sample-project/` | Progetto minimo usato per provare generatori e CI |
+| `examples/sample-project/` | Progetto minimo usato dai test di generatori e CI |
+| `examples/studio-booking/` | App Next.js di prova (prenotazione sale prove) per provare tutti i comandi del kit: vedi il suo README |
 
 ## Requisiti
 
@@ -160,6 +161,8 @@ node scripts/build-docs.mjs --project path/del/progetto
 ```bash
 node scripts/docs-freshness.mjs --project path/del/progetto
 ```
+
+Per provare tutto su un progetto realistico usa [examples/studio-booking](examples/studio-booking/README.md): ha una tabella senza schermate per `/new-crud`, valori hardcoded per `/design-sync` e un changelog pronto per `/release`.
 
 Per il modello di regole e la CI nei progetti:
 

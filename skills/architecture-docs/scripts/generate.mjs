@@ -243,10 +243,33 @@ function dependencyGraph(project, tool) {
   return { nodes: [...new Set(g.nodes)].sort(), edges };
 }
 
-function graphToMermaid(g) {
+// Nodes are grouped in one subgraph per folder and labelled with the file name,
+// which keeps large graphs readable once rendered.
+export function graphToMermaid(g, { python = false } = {}) {
   const id = new Map(g.nodes.map((n, i) => [n, `m${i}`]));
+  const groups = new Map();
+  // JS/TS nodes are paths ("lib/db.ts"); Python nodes are dotted modules ("pkg.sub.mod").
+  const groupOf = (n) => {
+    if (python) return n.includes('.') ? n.slice(0, n.lastIndexOf('.')) : '.';
+    return n.includes('/') ? n.slice(0, n.lastIndexOf('/')) : '.';
+  };
+  for (const n of g.nodes) {
+    const dir = groupOf(n);
+    if (!groups.has(dir)) groups.set(dir, []);
+    groups.get(dir).push(n);
+  }
+  const label = (n) => n.slice(n.lastIndexOf(python ? '.' : '/') + 1);
   const lines = [`%% ${HEADER}`, 'flowchart LR'];
-  for (const n of g.nodes) lines.push(`  ${id.get(n)}["${n}"]`);
+  [...groups.keys()].sort().forEach((dir, i) => {
+    const members = groups.get(dir);
+    if (dir === '.') {
+      for (const n of members) lines.push(`  ${id.get(n)}["${label(n)}"]`);
+      return;
+    }
+    lines.push(`  subgraph g${i}["${dir}"]`);
+    for (const n of members) lines.push(`    ${id.get(n)}["${label(n)}"]`);
+    lines.push('  end');
+  });
   for (const [a, b] of g.edges) if (id.has(a) && id.has(b)) lines.push(`  ${id.get(a)} --> ${id.get(b)}`);
   return lines.join('\n') + '\n';
 }
@@ -328,7 +351,7 @@ function architectureD2(project, stack, schemaKind) {
           .sort()
       : roots.map((r) => posix(relative(project, r))).sort();
   const q = (s) => JSON.stringify(s);
-  const lines = [`# ${HEADER}`, `direction: right`, `title: ${q(title)} {near: top-center; shape: text}`, '', 'user: Utente {shape: person}', '', 'app: {', `  label: ${q(`${title} (${[...stack.languages, ...stack.frameworks].join(', ') || 'stack non rilevato'})`)}`];
+  const lines = [`# ${HEADER}`, `direction: right`, '', 'user: Utente {shape: person}', '', 'app: {', `  label: ${q(`${title} (${[...stack.languages, ...stack.frameworks].join(', ') || 'stack non rilevato'})`)}`];
   for (const c of components) lines.push(`  ${c.replace(/[^\w-]/g, '_')}: ${q(c)}`);
   lines.push('}', '', 'user -> app');
   if (schemaKind) lines.push('', `db: Database {shape: cylinder}`, `app -> db: ${q(schemaKind === 'prisma' ? 'Prisma' : 'SQL')}`);
@@ -345,7 +368,7 @@ export function generate(project, outDir) {
   if (stack.dependencyTool) {
     const g = dependencyGraph(project, stack.dependencyTool);
     files['dependencies.json'] = JSON.stringify({ note: HEADER, tool: stack.dependencyTool, ...g }, null, 2) + '\n';
-    files['dependencies.mmd'] = graphToMermaid(g);
+    files['dependencies.mmd'] = graphToMermaid(g, { python: /python|pydeps/.test(stack.dependencyTool) });
   }
   if (stack.schema === 'prisma') {
     files['er.mmd'] = erToMermaid(parsePrisma(readFileSync(join(project, 'prisma', 'schema.prisma'), 'utf8')));

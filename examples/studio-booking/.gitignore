@@ -1,0 +1,31 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+
+# --- claude-dev-kit: add these lines to your project's .gitignore ---
+
+# cook: working folder for iterative visual builds (frames, stills, critiques)
+cook/
+
+# unlazy: gate ledger, dispatch state and Stop-hook state
+.unlazy/
+.unlazy-hook-state.json
+
+# smart-task-router: plan and resume state
+.router/
+
+# Claude Code personal settings (local hooks and permissions)
+.claude/settings.local.json
+*.unlazy.bak
+
+# claude-dev-kit lock file when installed with --scope project
+.claude/.claude-kit.lock.json
+
+# architecture-docs: rendered output. Text sources in docs/generated stay committed.
+# Remove these lines if your team wants to commit the PDF too.
+docs/generated/*.pdf
+docs/generated/*.html
+docs/generated/*.typ
+docs/generated/*.svg

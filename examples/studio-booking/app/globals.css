@@ -1,0 +1,25 @@
+/* Mirrors tokens/tokens.json. Regenerate with /design-sync, do not edit values by hand. */
+:root {
+  --color-accent: #5b5bd6;
+  --color-danger: #e5484d;
+  --color-surface: #ffffff;
+  --color-text: #1c2024;
+  --color-muted: #60646c;
+  --radius-md: 8px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}

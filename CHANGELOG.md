@@ -12,9 +12,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 - Lo schema SQL in `db/schema.sql` non veniva trovato; i progetti Python senza `pyproject.toml` non venivano riconosciuti.
 - L'hook promemoria non vedeva i file nuovi dentro cartelle non ancora tracciate.
 - Il PDF aveva la prima pagina quasi vuota.
+- `mermaid-cli` non trovava un browser quando il download di Puppeteer era bloccato: ora usa Chrome, Brave o Edge già installati.
+- L'hook promemoria ignorava le modifiche in `components/`, `db/` e nelle altre cartelle di sorgenti abituali.
+- Il diagramma D2 mostrava il nome del progetto due volte.
 
 ### Aggiunto
 
+- Progetto di prova `examples/studio-booking` (Next.js 16, migrazioni SQL, token, test, changelog), con build e test in CI.
+- Diagrammi disegnati nel PDF quando sono installati `mmdc` e `d2`; test di rendering obbligatorio nella CI su macOS.
+- Grafo delle dipendenze raggruppato per cartella; diagrammi larghi su pagina orizzontale e diagrammi alti ridimensionati per stare in una pagina.
 - Test per generatore, controllo di freschezza, PDF e hook (`tests/docs.test.mjs`); in CI il test del PDF è obbligatorio.
 - Prova di `install.ps1 --dry-run` nella CI su Windows.
 - Supporto a Brave come motore PDF, ripetizione con `--no-sandbox` dove Chrome lo richiede e controllo che il file prodotto sia davvero un PDF.

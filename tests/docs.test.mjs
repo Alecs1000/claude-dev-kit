@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { detectStack, generate, parsePrisma, parseSql, readAliases, resolveJsImport, sourceRoots } from '../skills/architecture-docs/scripts/generate.mjs';
-import { build, findBrowser, which } from '../skills/architecture-docs/scripts/build-docs.mjs';
+import { detectStack, generate, graphToMermaid, parsePrisma, parseSql, readAliases, resolveJsImport, sourceRoots } from '../skills/architecture-docs/scripts/generate.mjs';
+import { aspectRatio, build, findBrowser, which } from '../skills/architecture-docs/scripts/build-docs.mjs';
 import { check } from '../skills/docs-freshness-check/scripts/check.mjs';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
@@ -274,4 +274,39 @@ test('hooks example keeps every hook disabled', () => {
   const cfg = JSON.parse(readFileSync(join(KIT, 'hooks', 'settings.example.json'), 'utf8'));
   assert.deepEqual(cfg.hooks, {});
   assert.ok(cfg._disabled_hooks.PostToolUse && cfg._disabled_hooks.Stop);
+});
+
+// ---------- diagram rendering (mmdc + d2) ----------
+
+test('dependency graph groups files by folder (JS) and by package (Python)', () => {
+  const js = graphToMermaid({ nodes: ['index.ts', 'lib/a.ts', 'lib/b.ts'], edges: [['index.ts', 'lib/a.ts']] });
+  assert.match(js, /subgraph g\d+\["lib"\]\n {4}m1\["a\.ts"\]\n {4}m2\["b\.ts"\]\n {2}end/);
+  assert.match(js, /^ {2}m0\["index\.ts"\]$/m, 'root files stay outside any subgraph');
+  const py = graphToMermaid({ nodes: ['main', 'pkg.mod'], edges: [] }, { python: true });
+  assert.match(py, /subgraph g\d+\["pkg"\]\n {4}m1\["mod"\]/);
+});
+
+test('aspectRatio reads viewBox or width/height', () => {
+  assert.equal(aspectRatio('<svg viewBox="0 0 300 100">'), 3);
+  assert.equal(aspectRatio('<svg width="50" height="100">'), 0.5);
+  assert.equal(aspectRatio('<pre>text</pre>'), 0);
+});
+
+const renderers = which('mmdc', '.') && which('d2', '.');
+const requireRender = process.env.REQUIRE_RENDER === '1';
+
+test('with mmdc and d2 every diagram is drawn as SVG in the document', { skip: !renderers && !requireRender ? 'mmdc or d2 not installed' : false }, () => {
+  const root = nextFixture();
+  try {
+    generate(root, join(root, 'docs/generated'));
+    const log = build(root);
+    for (const f of ['architecture.svg', 'dependencies.svg', 'er.svg']) {
+      assert.ok(existsSync(join(root, 'docs/generated', f)), `${f} missing; log:\n${log.join('\n')}`);
+    }
+    const html = readFileSync(join(root, 'docs/generated/architecture.html'), 'utf8');
+    assert.equal((html.match(/<svg/g) || []).length >= 3, true);
+    assert.ok(!html.includes('<pre>'), 'no diagram left as source text');
+  } finally {
+    rmSync(root, { recursive: true });
+  }
 });

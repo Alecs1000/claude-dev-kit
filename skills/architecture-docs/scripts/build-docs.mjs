@@ -12,7 +12,8 @@
 // Usage: node build-docs.mjs [--project <dir>] [--generate] [--require-pdf]
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -28,6 +29,23 @@ export function which(cmd, project) {
   } catch {
     return null;
   }
+}
+
+// mermaid-cli drives a browser through Puppeteer. When Puppeteer has no browser of its own
+// (its download is often blocked), point it at the one we found. --no-sandbox only on Linux,
+// where CI runners and containers commonly lack the user namespaces Chrome's sandbox needs.
+let puppeteerConfig;
+function mmdcBrowserArgs() {
+  if (puppeteerConfig === undefined) {
+    const browser = findBrowser();
+    puppeteerConfig = null;
+    if (browser) {
+      const cfg = { executablePath: browser, ...(process.platform === 'linux' ? { args: ['--no-sandbox'] } : {}) };
+      puppeteerConfig = join(mkdtempSync(join(tmpdir(), 'kit-mmdc-')), 'puppeteer.json');
+      writeFileSync(puppeteerConfig, JSON.stringify(cfg));
+    }
+  }
+  return puppeteerConfig ? ['-p', puppeteerConfig] : [];
 }
 
 export function findBrowser() {
@@ -46,6 +64,15 @@ export function findBrowser() {
     if (p) return p;
   }
   return null;
+}
+
+/** Width / height of an SVG from its viewBox (or width/height attributes); 0 when unknown. */
+export function aspectRatio(svg) {
+  const vb = svg.match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+  if (vb && +vb[2] > 0) return +vb[1] / +vb[2];
+  const w = svg.match(/<svg[^>]*\swidth="([\d.]+)/);
+  const h = svg.match(/<svg[^>]*\sheight="([\d.]+)/);
+  return w && h && +h[1] > 0 ? +w[1] / +h[1] : 0;
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -67,7 +94,7 @@ export function build(project, { requirePdf = false } = {}) {
   for (const f of sources) {
     const svg = join(out, f.replace(/\.(mmd|d2)$/, '.svg'));
     try {
-      if (f.endsWith('.mmd') && mmdc) execFileSync(mmdc, ['-i', join(out, f), '-o', svg, '-q'], { stdio: 'ignore' });
+      if (f.endsWith('.mmd') && mmdc) execFileSync(mmdc, ['-i', join(out, f), '-o', svg, '-q', ...mmdcBrowserArgs()], { stdio: 'ignore' });
       else if (f.endsWith('.d2') && d2) execFileSync(d2, [join(out, f), svg], { stdio: 'ignore' });
       else continue;
       log.push(`renderizzato ${f}`);
@@ -86,7 +113,9 @@ export function build(project, { requirePdf = false } = {}) {
     const svgName = f.replace(/\.(mmd|d2)$/, '.svg');
     const hasSvg = existsSync(join(out, svgName));
     const body = hasSvg ? readFileSync(join(out, svgName), 'utf8') : `<pre>${esc(readFileSync(join(out, f), 'utf8'))}</pre>`;
-    parts.push(`<section><h2>${esc(title)}</h2><p class="src">Sorgente: <code>${f}</code></p>${body}</section>`);
+    // Diagrams much wider than tall (typical for dependency graphs) get a landscape page.
+    const wide = hasSvg && aspectRatio(body) > 1.6;
+    parts.push(`<section${wide ? ' class="wide"' : ''}><h2>${esc(title)}</h2><p class="src">Sorgente: <code>${f}</code></p>${body}</section>`);
     typ.push(`== ${title}`, hasSvg ? `#image("${svgName}", width: 100%)` : `#raw(read("${f}"), block: true)`, '');
   }
   const html = `<!doctype html>
@@ -94,8 +123,9 @@ export function build(project, { requirePdf = false } = {}) {
 <style>
 body{font:14px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:60rem;color:#111}
 h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:2rem}section+section{break-before:page}
+@page wide{size:A4 landscape;margin:1cm}section.wide{page:wide;max-width:none}
 pre{background:#f5f5f5;padding:1rem;white-space:pre-wrap;font-size:11px}
-svg{max-width:100%;height:auto}.src{color:#555;font-size:12px}
+svg{max-width:100%;height:auto;max-height:22cm;display:block;margin:0 auto}section.wide svg{max-height:15cm}section{break-inside:avoid}.src{color:#555;font-size:12px}
 </style></head><body>
 <h1>Documentazione di architettura</h1>
 <p>Generata da <code>architecture-docs</code>. Non modificare a mano.</p>
