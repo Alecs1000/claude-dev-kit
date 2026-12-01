@@ -45,6 +45,25 @@ function readJson(path) {
   }
 }
 
+const IS_WIN = process.platform === 'win32';
+
+/** node_modules/.bin entry, preferring the .cmd shim on Windows. Null when absent. */
+function nodeBin(project, name) {
+  const dir = join(project, 'node_modules', '.bin');
+  for (const n of IS_WIN ? [`${name}.cmd`, `${name}.exe`] : [name]) if (existsSync(join(dir, n))) return join(dir, n);
+  return null;
+}
+
+/** execFileSync that can also start Windows .cmd shims (through cmd.exe, arguments quoted). */
+function run(cmd, args, opts = {}) {
+  if (IS_WIN && /\.(cmd|bat)$/i.test(cmd)) {
+    const quote = (a) => `"${String(a).replace(/"/g, '""')}"`;
+    const line = [cmd, ...args].map(quote).join(' ');
+    return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, windowsVerbatimArguments: true });
+  }
+  return execFileSync(cmd, args, opts);
+}
+
 function hasBin(cmd) {
   try {
     execFileSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { stdio: 'ignore' });
@@ -71,7 +90,7 @@ export function detectStack(project) {
   }
   if (existsSync(join(project, 'prisma', 'schema.prisma'))) stack.schema = 'prisma';
   else if (findSqlMigrations(project).length) stack.schema = 'sql';
-  const localBin = (n) => existsSync(join(project, 'node_modules', '.bin', n));
+  const localBin = (n) => Boolean(nodeBin(project, n));
   if (stack.languages.includes('typescript') || stack.languages.includes('javascript')) {
     stack.dependencyTool = localBin('depcruise') ? 'dependency-cruiser' : localBin('madge') ? 'madge' : 'builtin-js';
   } else if (stack.languages.includes('python')) {
@@ -195,9 +214,9 @@ function builtinPythonGraph(project) {
 }
 
 function depcruiseGraph(project) {
-  const bin = join(project, 'node_modules', '.bin', 'depcruise');
+  const bin = nodeBin(project, 'depcruise');
   const roots = sourceRoots(project).map((r) => posix(relative(project, r)) || '.');
-  const raw = execFileSync(bin, [...roots, '--output-type', 'json', '--exclude', 'node_modules'], { cwd: project, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const raw = run(bin, [...roots, '--output-type', 'json', '--exclude', 'node_modules'], { cwd: project, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const data = JSON.parse(raw);
   const nodes = data.modules.filter((m) => !m.coreModule && !m.couldNotResolve && !/node_modules/.test(m.source)).map((m) => m.source);
   const keep = new Set(nodes);
@@ -206,13 +225,13 @@ function depcruiseGraph(project) {
 }
 
 function madgeGraph(project) {
-  const bin = join(project, 'node_modules', '.bin', 'madge');
+  const bin = nodeBin(project, 'madge');
   const nodes = [];
   const edges = [];
   // One run per root: madge keys are relative to the folder it was given.
   for (const r of sourceRoots(project)) {
     const root = posix(relative(project, r)) || '.';
-    const data = JSON.parse(execFileSync(bin, ['--json', root], { cwd: project, encoding: 'utf8' }));
+    const data = JSON.parse(run(bin, ['--json', root], { cwd: project, encoding: 'utf8' }));
     const prefix = root === '.' ? '' : root + '/';
     nodes.push(...Object.keys(data).map((k) => prefix + k));
     edges.push(...Object.entries(data).flatMap(([k, v]) => v.map((t) => [prefix + k, prefix + t])));

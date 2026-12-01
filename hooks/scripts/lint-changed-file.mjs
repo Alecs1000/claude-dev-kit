@@ -16,7 +16,17 @@ const cwd = payload.cwd || process.cwd();
 if (!file || !existsSync(file)) process.exit(0);
 
 const ext = extname(file);
-const bin = (n) => join(cwd, 'node_modules', '.bin', n);
+const IS_WIN = process.platform === 'win32';
+// npm installs .cmd shims on Windows; those are the runnable ones there.
+const bin = (n) => join(cwd, 'node_modules', '.bin', IS_WIN ? `${n}.cmd` : n);
+function run(cmd, args, opts) {
+  if (IS_WIN && /\.(cmd|bat)$/i.test(cmd)) {
+    const quote = (a) => `"${String(a).replace(/"/g, '""')}"`;
+    const line = [cmd, ...args].map(quote).join(' ');
+    return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, windowsVerbatimArguments: true });
+  }
+  return execFileSync(cmd, args, opts);
+}
 let cmd = null;
 if (['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.vue', '.svelte'].includes(ext)) {
   if (existsSync(bin('eslint'))) cmd = [bin('eslint'), [file]];
@@ -32,7 +42,7 @@ if (['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.vue', '.svelte'].includes(e
 if (!cmd) process.exit(0);
 
 try {
-  execFileSync(cmd[0], cmd[1], { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
+  run(cmd[0], cmd[1], { cwd, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' });
 } catch (err) {
   // Exit code 2 feeds stderr back to Claude so it can fix the lint errors itself.
   process.stderr.write(`Lint errors in ${file}:\n${err.stdout || ''}${err.stderr || ''}`);

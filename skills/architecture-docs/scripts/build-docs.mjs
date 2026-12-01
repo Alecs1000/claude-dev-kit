@@ -20,15 +20,38 @@ import { parseArgs } from 'node:util';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+const IS_WIN = process.platform === 'win32';
+
+/**
+ * Find an executable: the project's node_modules/.bin first, then PATH.
+ * On Windows npm installs `.cmd` shims next to extensionless shell scripts; only the
+ * `.cmd`/`.exe` variants can be started there, so prefer them.
+ */
 export function which(cmd, project) {
-  const local = join(project, 'node_modules', '.bin', cmd);
-  if (existsSync(local)) return local;
+  const dir = join(project, 'node_modules', '.bin');
+  for (const name of IS_WIN ? [`${cmd}.cmd`, `${cmd}.exe`] : [cmd]) {
+    if (existsSync(join(dir, name))) return join(dir, name);
+  }
   try {
-    const out = execFileSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    return out.split(/\r?\n/)[0].trim() || null;
+    const out = execFileSync(IS_WIN ? 'where' : 'which', [cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const lines = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    return (IS_WIN ? lines.find((l) => /\.(exe|cmd|bat)$/i.test(l)) : lines[0]) || null;
   } catch {
     return null;
   }
+}
+
+/**
+ * execFileSync that also runs Windows `.cmd`/`.bat` shims. Node refuses to spawn those
+ * without a shell, so they go through cmd.exe with every argument quoted.
+ */
+export function run(cmd, args, opts = {}) {
+  if (IS_WIN && /\.(cmd|bat)$/i.test(cmd)) {
+    const quote = (a) => `"${String(a).replace(/"/g, '""')}"`;
+    const line = [cmd, ...args].map(quote).join(' ');
+    return execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, windowsVerbatimArguments: true });
+  }
+  return execFileSync(cmd, args, opts);
 }
 
 // mermaid-cli drives a browser through Puppeteer. When Puppeteer has no browser of its own
@@ -46,6 +69,17 @@ function mmdcBrowserArgs() {
     }
   }
   return puppeteerConfig ? ['-p', puppeteerConfig] : [];
+}
+
+// Plain SVG <text> labels instead of HTML in <foreignObject>: Typst and many SVG viewers
+// cannot draw foreignObject, and the labels would simply disappear.
+let mermaidConfig;
+function mmdcConfigArgs() {
+  if (!mermaidConfig) {
+    mermaidConfig = join(mkdtempSync(join(tmpdir(), 'kit-mmdc-')), 'mermaid.json');
+    writeFileSync(mermaidConfig, JSON.stringify({ htmlLabels: false, flowchart: { htmlLabels: false } }));
+  }
+  return ['-c', mermaidConfig];
 }
 
 export function findBrowser() {
@@ -83,7 +117,11 @@ const TITLES = {
   'er.mmd': 'Diagramma ER',
 };
 
-export function build(project, { requirePdf = false } = {}) {
+/**
+ * engine: 'auto' (Typst if installed, else a Chromium-based browser), 'typst' or 'browser'.
+ */
+export function build(project, { requirePdf = false, engine = 'auto' } = {}) {
+  if (!['auto', 'typst', 'browser'].includes(engine)) throw new Error(`motore PDF sconosciuto: ${engine}`);
   const out = join(project, 'docs', 'generated');
   if (!existsSync(out)) throw new Error(`${out} non esiste: esegui prima generate.mjs`);
   const log = [];
@@ -94,8 +132,8 @@ export function build(project, { requirePdf = false } = {}) {
   for (const f of sources) {
     const svg = join(out, f.replace(/\.(mmd|d2)$/, '.svg'));
     try {
-      if (f.endsWith('.mmd') && mmdc) execFileSync(mmdc, ['-i', join(out, f), '-o', svg, '-q', ...mmdcBrowserArgs()], { stdio: 'ignore' });
-      else if (f.endsWith('.d2') && d2) execFileSync(d2, [join(out, f), svg], { stdio: 'ignore' });
+      if (f.endsWith('.mmd') && mmdc) run(mmdc, ['-i', join(out, f), '-o', svg, '-q', ...mmdcBrowserArgs(), ...mmdcConfigArgs()], { stdio: 'ignore' });
+      else if (f.endsWith('.d2') && d2) run(d2, [join(out, f), svg], { stdio: 'ignore' });
       else continue;
       log.push(`renderizzato ${f}`);
     } catch (err) {
@@ -137,20 +175,21 @@ ${parts.join('\n')}
 
   // PDF
   let pdf = null;
-  const typst = which('typst', project);
-  const browser = findBrowser();
+  const typst = engine === 'browser' ? null : which('typst', project);
+  const browser = engine === 'typst' ? null : findBrowser();
+  if (engine !== 'auto' && !(typst || browser)) log.push(`motore PDF richiesto (${engine}) non trovato`);
   try {
     if (typst) {
-      execFileSync(typst, ['compile', join(out, 'architecture.typ'), join(out, 'architecture.pdf')], { stdio: 'ignore' });
+      run(typst, ['compile', join(out, 'architecture.typ'), join(out, 'architecture.pdf')], { stdio: 'ignore' });
       pdf = 'typst';
     } else if (browser) {
       const args = ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${join(out, 'architecture.pdf')}`, pathToFileURL(join(out, 'architecture.html')).href];
       try {
-        execFileSync(browser, args, { stdio: 'ignore', timeout: 120000 });
+        run(browser, args, { stdio: 'ignore', timeout: 120000 });
       } catch {
         // Some Linux hosts (containers, CI with restricted user namespaces) need --no-sandbox.
         // The page is a local file generated above, so the sandbox adds little here.
-        execFileSync(browser, ['--no-sandbox', ...args], { stdio: 'ignore', timeout: 120000 });
+        run(browser, ['--no-sandbox', ...args], { stdio: 'ignore', timeout: 120000 });
       }
       pdf = 'browser';
     }
@@ -180,6 +219,7 @@ function cli() {
       project: { type: 'string', default: '.' },
       generate: { type: 'boolean', default: false },
       'require-pdf': { type: 'boolean', default: false },
+      'pdf-engine': { type: 'string', default: 'auto' },
     },
   });
   const project = resolve(values.project);
@@ -188,7 +228,7 @@ function cli() {
       const { generate } = await import(pathToFileURL(join(HERE, 'generate.mjs')).href);
       generate(project, join(project, 'docs', 'generated'));
     }
-    for (const line of build(project, { requirePdf: values['require-pdf'] })) console.log(`build-docs: ${line}`);
+    for (const line of build(project, { requirePdf: values['require-pdf'], engine: values['pdf-engine'] })) console.log(`build-docs: ${line}`);
   };
   run().catch((err) => {
     console.error(`build-docs: errore: ${err.message}`);

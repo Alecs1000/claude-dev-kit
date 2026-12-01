@@ -6,6 +6,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 
 ### Corretto
 
+- Su Windows gli strumenti installati con npm (`mmdc`, `depcruise`, `madge`, `eslint`) non partivano: Node non avvia i file `.cmd` senza shell. Ora vengono avviati tramite `cmd.exe` con gli argomenti protetti.
+- Le etichette dei diagrammi Mermaid erano HTML dentro l'SVG e sparivano nel PDF creato con Typst: ora sono testo SVG.
+
 - `docs-freshness-check` falliva su Windows: i file con fine riga CRLF venivano considerati modificati. Aggiunto `.gitattributes` con LF e confronto che ignora CRLF.
 - Gli script non partivano se avviati da un percorso con link simbolici (per esempio `/var` su macOS o cartelle di skill collegate): uscivano con 0 senza fare nulla.
 - `architecture-docs` su progetti Next.js con `app/`, `components/` e `lib/` nella radice analizzava solo `app/` e ignorava gli alias `@/`; ora legge tutte le cartelle e gli alias di `tsconfig.json`.
@@ -18,6 +21,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 
 ### Aggiunto
 
+- Opzione `--pdf-engine auto|typst|browser` per `build-docs.mjs`.
+- CI con D2, mermaid-cli, Typst e Chrome installati su Windows, macOS e Linux; nessun test di rendering o PDF può essere saltato. Job separato su Node 20 per il requisito minimo; installazione reale e app di esempio provate su tutti e tre i sistemi. I PDF di esempio sono allegati a ogni esecuzione.
 - Progetto di prova `examples/studio-booking` (Next.js 16, migrazioni SQL, token, test, changelog), con build e test in CI.
 - Diagrammi disegnati nel PDF quando sono installati `mmdc` e `d2`; test di rendering obbligatorio nella CI su macOS.
 - Grafo delle dipendenze raggruppato per cartella; diagrammi larghi su pagina orizzontale e diagrammi alti ridimensionati per stare in una pagina.

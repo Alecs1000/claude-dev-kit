@@ -5,33 +5,66 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
+  # Full check on every OS, with every optional tool installed:
+  # d2 and mermaid-cli (diagrams), Typst and Chrome (PDF).
   check:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # mermaid-cli 12 needs Node 22.13+.
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install d2 (same command on every OS, built from the tagged source)
+        run: |
+          go install github.com/d2lang/d2@v0.10.1
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Install mermaid-cli
+        run: npm install -g @mermaid-js/mermaid-cli@12.2.0
+      - uses: typst-community/setup-typst@00ad6338f0b34724ea002136bfb701a6c18585b0 # v5.3.2
+        with:
+          typst-version: 0.15.1
+      - name: Tool versions
+        run: |
+          node --version
+          d2 --version
+          mmdc --version
+          typst --version
       - name: Validate kit skills
         run: node scripts/check-skills.mjs
-      - name: Install diagram renderers (macOS only)
-        if: runner.os == 'macOS'
-        run: |
-          brew install d2
-          npm install -g @mermaid-js/mermaid-cli@12.2.0
-      - name: Unit tests (installer, docs generator, freshness check, PDF, hooks)
+      - name: Unit tests (installer, generator, freshness check, rendering, PDF, hooks)
         run: node --test tests/installer.test.mjs tests/docs.test.mjs
         env:
-          # GitHub-hosted runners ship Google Chrome, so the PDF test must run, not skip.
+          # Every optional tool is installed above, so none of these tests may skip.
           REQUIRE_PDF: '1'
-          # Diagram rendering is mandatory where the renderers were installed above.
-          REQUIRE_RENDER: ${{ runner.os == 'macOS' && '1' || '0' }}
+          REQUIRE_RENDER: '1'
+          REQUIRE_TYPST: '1'
+      - name: Build the example docs with drawn diagrams and both PDF engines
+        run: |
+          for engine in typst browser; do
+            rm -rf "$RUNNER_TEMP/ex-$engine" && cp -R examples/studio-booking "$RUNNER_TEMP/ex-$engine"
+            node skills/architecture-docs/scripts/build-docs.mjs --project "$RUNNER_TEMP/ex-$engine" --require-pdf --pdf-engine "$engine" | tee "$RUNNER_TEMP/$engine.log"
+            grep -q "renderizzato er.mmd" "$RUNNER_TEMP/$engine.log"
+            grep -q "renderizzato architecture.d2" "$RUNNER_TEMP/$engine.log"
+            grep -q "PDF creato con $engine" "$RUNNER_TEMP/$engine.log"
+          done
       - name: Installer dry-run
-        run: node install/install.mjs --dry-run --home "${{ runner.temp }}/home"
+        run: node install/install.mjs --dry-run --home "$RUNNER_TEMP/home"
       - name: Docs freshness on the examples
         run: |
           node scripts/docs-freshness.mjs --project examples/sample-project
@@ -40,14 +73,40 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./install/install.ps1 --dry-run --home "${{ runner.temp }}/home-ps1"
+      - name: Upload example PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: example-pdf-${{ matrix.os }}
+          path: ${{ runner.temp }}/ex-*/docs/generated/architecture.pdf
 
-  install:
+  # The kit itself promises Node 20+: run everything that does not need the optional tools.
+  min-node:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: node scripts/check-skills.mjs
+      - run: node --test tests/installer.test.mjs tests/docs.test.mjs
+      - run: node install/install.mjs --dry-run --home "$RUNNER_TEMP/home"
+      - run: node scripts/docs-freshness.mjs --project examples/studio-booking
+
+  # Real install from the pinned upstream commits, twice, on every OS.
+  install:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Real install into a temporary home, twice (idempotency)
         run: |
           node install/install.mjs --home "$RUNNER_TEMP/home"
@@ -59,11 +118,20 @@ jobs:
         working-directory: ${{ runner.temp }}/home/.claude/skills/unlazy
         run: |
           cp templates/gates-leaf.md "$RUNNER_TEMP/GATES.md"
-          node scripts/gate-check.mjs --status "$RUNNER_TEMP/GATES.md" || true
+          # The template's gates are unmet on purpose: --status must report them and exit 1.
+          set +e
+          node scripts/gate-check.mjs --status "$RUNNER_TEMP/GATES.md"
+          test $? -eq 1
+          set -e
           npm test
 
+  # The example app must install, test, typecheck and build on every OS.
   example-app:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
         working-directory: examples/studio-booking

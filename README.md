@@ -69,7 +69,7 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 - [Node.js](https://nodejs.org) 20 o superiore (installatore e script del kit; `cook` chiede Node 18+, `unlazy` Node 16+)
 - [ffmpeg](https://ffmpeg.org) nel PATH, per lo script `side-by-side.mjs` di `cook`
 - Facoltativi, per diagrammi e PDF di `architecture-docs`:
-  - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) (`mmdc`) e [D2](https://d2lang.com) per trasformare i diagrammi in SVG;
+  - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) (`mmdc`, richiede Node 22.13+) e [D2](https://d2lang.com) per disegnare i diagrammi. Su macOS: `brew install d2` e `npm install -g @mermaid-js/mermaid-cli`; su Windows e Linux D2 si installa anche con `go install github.com/d2lang/d2@v0.10.1`;
   - [Typst](https://typst.app) oppure un browser basato su Chromium (Chrome, Chromium, Edge, Brave; variabile `CHROME_PATH` per altri percorsi, per esempio il Chrome for Testing di Playwright) per il PDF. Senza `mmdc` e `d2` il PDF contiene i diagrammi come testo sorgente, non disegnati;
   - [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) o [madge](https://github.com/pahen/madge) (JS/TS) e [pydeps](https://github.com/thebjorn/pydeps) (Python) per grafi più precisi. Senza, il kit usa uno scanner interno degli import.
 
@@ -161,6 +161,8 @@ node scripts/build-docs.mjs --project path/del/progetto
 ```bash
 node scripts/docs-freshness.mjs --project path/del/progetto
 ```
+
+Il motore del PDF si sceglie con `--pdf-engine auto|typst|browser` (default `auto`: Typst se c'è, altrimenti il browser).
 
 Per provare tutto su un progetto realistico usa [examples/studio-booking](examples/studio-booking/README.md): ha una tabella senza schermate per `/new-crud`, valori hardcoded per `/design-sync` e un changelog pronto per `/release`.
 
@@ -264,7 +266,7 @@ flowchart LR
 
 ## Contribuire
 
-Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request, `npm test` deve passare, ogni nuova voce upstream ha commit fissato e licenza verificata.
+Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request, `npm test` deve passare (la CI ripete tutto su Windows, macOS e Linux con D2, mermaid-cli, Typst e Chrome installati), ogni nuova voce upstream ha commit fissato e licenza verificata.
 
 ## Stato del progetto
 
@@ -275,4 +277,3 @@ Versione 0.1.0, non ancora pubblicata. `TODO` aperti:
 - [ ] Lingua delle risposte e dei commenti nel template `CLAUDE.md` (decisione del team).
 - [ ] `redesign-existing-projects` è ritirata upstream: decidere se tenerla.
 - [ ] Le varianti Taste Skill (`high-end-visual-design`, `minimalist-ui`, `redesign-existing-projects`) sono fissate all'ultimo commit che le contiene (`b9ca2fd`); upstream non le mantiene più.
-- [ ] PDF di `architecture-docs` provato con Brave e Chrome for Testing (macOS) e in CI con Chrome; Typst non ancora provato. I diagrammi nel PDF sono disegnati solo se sono installati `mmdc` e `d2`.

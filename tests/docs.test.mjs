@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { detectStack, generate, graphToMermaid, parsePrisma, parseSql, readAliases, resolveJsImport, sourceRoots } from '../skills/architecture-docs/scripts/generate.mjs';
-import { aspectRatio, build, findBrowser, which } from '../skills/architecture-docs/scripts/build-docs.mjs';
+import { aspectRatio, build, findBrowser, run, which } from '../skills/architecture-docs/scripts/build-docs.mjs';
 import { check } from '../skills/docs-freshness-check/scripts/check.mjs';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
@@ -218,18 +218,52 @@ test('build --require-pdf fails clearly when no engine is available', { skip: pd
   }
 });
 
-test('build produces a valid multi-page PDF', { skip: !pdfEngine && !requirePdf ? 'no Typst or Chromium-based browser found' : false }, () => {
+function assertPdf(root, log) {
+  const pdf = readFileSync(join(root, 'docs/generated/architecture.pdf'));
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', log.join('\n'));
+  const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  assert.ok(pages >= 3, `expected one page per diagram, got ${pages}`);
+}
+
+test('build produces a valid multi-page PDF (default engine)', { skip: !pdfEngine && !requirePdf ? 'no Typst or Chromium-based browser found' : false }, () => {
   const root = tmp();
   try {
     cpSync(SAMPLE, root, { recursive: true });
-    const log = build(root, { requirePdf: true });
-    const pdf = readFileSync(join(root, 'docs/generated/architecture.pdf'));
-    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-', log.join('\n'));
-    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-    assert.ok(pages >= 3, `expected one page per diagram, got ${pages}`);
+    assertPdf(root, build(root, { requirePdf: true }));
   } finally {
     rmSync(root, { recursive: true });
   }
+});
+
+const hasBrowser = Boolean(findBrowser());
+const hasTypst = Boolean(which('typst', '.'));
+
+test('PDF through a Chromium-based browser', { skip: !hasBrowser && !requirePdf ? 'no Chromium-based browser found' : false }, () => {
+  const root = tmp();
+  try {
+    cpSync(SAMPLE, root, { recursive: true });
+    const log = build(root, { requirePdf: true, engine: 'browser' });
+    assert.ok(log.some((l) => l.includes('PDF creato con browser')), log.join('\n'));
+    assertPdf(root, log);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('PDF through Typst', { skip: !hasTypst && process.env.REQUIRE_TYPST !== '1' ? 'typst not installed' : false }, () => {
+  const root = tmp();
+  try {
+    cpSync(SAMPLE, root, { recursive: true });
+    const log = build(root, { requirePdf: true, engine: 'typst' });
+    assert.ok(log.some((l) => l.includes('PDF creato con typst')), log.join('\n'));
+    assertPdf(root, log);
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('unknown PDF engine is rejected', () => {
+  assert.throws(() => build(SAMPLE, { engine: 'word' }), /motore PDF sconosciuto/);
 });
 
 // ---------- example hooks ----------
@@ -237,17 +271,36 @@ test('build produces a valid multi-page PDF', { skip: !pdfEngine && !requirePdf 
 const HOOKS = join(KIT, 'hooks', 'scripts');
 const runHook = (name, payload) => spawnSync(process.execPath, [join(HOOKS, name)], { input: JSON.stringify(payload), encoding: 'utf8' });
 
-test('lint hook: no-op without a linter, exit 2 with linter output on failure', { skip: process.platform === 'win32' ? 'uses a POSIX fake linter' : false }, () => {
+test('lint hook: no-op without a linter, exit 2 with linter output on failure', () => {
   const root = tmp();
   try {
     write(root, 'a.ts', 'export const a = 1;\n');
     assert.equal(runHook('lint-changed-file.mjs', { tool_input: { file_path: join(root, 'a.ts') }, cwd: root }).status, 0);
-    write(root, 'node_modules/.bin/eslint', '#!/bin/sh\necho "1:1 error fake-rule"\nexit 1\n');
-    chmodSync(join(root, 'node_modules/.bin/eslint'), 0o755);
+    // Fake eslint that always reports one error: a .cmd shim on Windows, a shell script elsewhere.
+    if (process.platform === 'win32') {
+      write(root, 'node_modules/.bin/eslint.cmd', '@echo 1:1 error fake-rule\r\n@exit /b 1\r\n');
+    } else {
+      write(root, 'node_modules/.bin/eslint', '#!/bin/sh\necho "1:1 error fake-rule"\nexit 1\n');
+      chmodSync(join(root, 'node_modules/.bin/eslint'), 0o755);
+    }
     const r = runHook('lint-changed-file.mjs', { tool_input: { file_path: join(root, 'a.ts') }, cwd: root });
-    assert.equal(r.status, 2);
+    assert.equal(r.status, 2, r.stderr);
     assert.match(r.stderr, /fake-rule/);
     assert.equal(readFileSync(join(root, 'a.ts'), 'utf8'), 'export const a = 1;\n', 'file untouched');
+  } finally {
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('Windows: run() starts .cmd shims in folders with spaces and keeps arguments intact', { skip: process.platform !== 'win32' ? 'Windows only' : false }, () => {
+  const root = tmp();
+  try {
+    write(root, 'my tools/node_modules/.bin/echoargs.cmd', '@node -e "console.log(JSON.stringify(process.argv.slice(1)))" %*\r\n');
+    write(root, 'my tools/node_modules/.bin/echoargs', '#!/bin/sh\n');
+    const bin = which('echoargs', join(root, 'my tools'));
+    assert.match(bin, /echoargs\.cmd$/, 'the .cmd shim wins over the extensionless script');
+    const out = run(bin, ['a b', 'c&d', 'e'], { encoding: 'utf8' });
+    assert.deepEqual(JSON.parse(out.trim()), ['a b', 'c&d', 'e']);
   } finally {
     rmSync(root, { recursive: true });
   }
@@ -302,6 +355,9 @@ test('with mmdc and d2 every diagram is drawn as SVG in the document', { skip: !
     const log = build(root);
     for (const f of ['architecture.svg', 'dependencies.svg', 'er.svg']) {
       assert.ok(existsSync(join(root, 'docs/generated', f)), `${f} missing; log:\n${log.join('\n')}`);
+      const svg = readFileSync(join(root, 'docs/generated', f), 'utf8');
+      assert.ok(!svg.includes('<foreignObject'), `${f}: labels must be SVG text so Typst can draw them`);
+      assert.ok(svg.includes('<text'), `${f}: no text labels`);
     }
     const html = readFileSync(join(root, 'docs/generated/architecture.html'), 'utf8');
     assert.equal((html.match(/<svg/g) || []).length >= 3, true);
