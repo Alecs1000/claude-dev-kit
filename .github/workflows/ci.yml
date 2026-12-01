@@ -18,8 +18,11 @@ jobs:
           node-version: 20
       - name: Validate kit skills
         run: node scripts/check-skills.mjs
-      - name: Installer unit tests
-        run: node --test tests/installer.test.mjs
+      - name: Unit tests (installer, docs generator, freshness check, PDF, hooks)
+        run: node --test tests/installer.test.mjs tests/docs.test.mjs
+        env:
+          # GitHub-hosted runners ship Google Chrome, so the PDF test must run, not skip.
+          REQUIRE_PDF: '1'
       - name: Installer dry-run
         run: node install/install.mjs --dry-run --home "${{ runner.temp }}/home"
       - name: Docs freshness on the sample project

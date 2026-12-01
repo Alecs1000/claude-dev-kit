@@ -69,7 +69,7 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 - [ffmpeg](https://ffmpeg.org) nel PATH, per lo script `side-by-side.mjs` di `cook`
 - Facoltativi, per diagrammi e PDF di `architecture-docs`:
   - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) (`mmdc`) e [D2](https://d2lang.com) per trasformare i diagrammi in SVG;
-  - [Typst](https://typst.app) oppure Chrome / Chromium / Edge (variabile `CHROME_PATH` se non è nel percorso standard) per il PDF;
+  - [Typst](https://typst.app) oppure un browser basato su Chromium (Chrome, Chromium, Edge, Brave; variabile `CHROME_PATH` per altri percorsi, per esempio il Chrome for Testing di Playwright) per il PDF. Senza `mmdc` e `d2` il PDF contiene i diagrammi come testo sorgente, non disegnati;
   - [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) o [madge](https://github.com/pahen/madge) (JS/TS) e [pydeps](https://github.com/thebjorn/pydeps) (Python) per grafi più precisi. Senza, il kit usa uno scanner interno degli import.
 
 ## Installazione
@@ -261,7 +261,7 @@ flowchart LR
 
 ## Contribuire
 
-Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request, `node scripts/check-skills.mjs` e `node --test tests/installer.test.mjs` devono passare, ogni nuova voce upstream ha commit fissato e licenza verificata.
+Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request, `npm test` deve passare, ogni nuova voce upstream ha commit fissato e licenza verificata.
 
 ## Stato del progetto
 
@@ -272,4 +272,4 @@ Versione 0.1.0, non ancora pubblicata. `TODO` aperti:
 - [ ] Lingua delle risposte e dei commenti nel template `CLAUDE.md` (decisione del team).
 - [ ] `redesign-existing-projects` è ritirata upstream: decidere se tenerla.
 - [ ] Le varianti Taste Skill (`high-end-visual-design`, `minimalist-ui`, `redesign-existing-projects`) sono fissate all'ultimo commit che le contiene (`b9ca2fd`); upstream non le mantiene più.
-- [ ] PDF di `architecture-docs` provato solo nel ramo HTML: sulla macchina di sviluppo mancavano Typst e Chrome.
+- [ ] PDF di `architecture-docs` provato con Brave e Chrome for Testing (macOS) e in CI con Chrome; Typst non ancora provato. I diagrammi nel PDF sono disegnati solo se sono installati `mmdc` e `d2`.

@@ -4,6 +4,21 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 
 ## [Unreleased]
 
+### Corretto
+
+- `docs-freshness-check` falliva su Windows: i file con fine riga CRLF venivano considerati modificati. Aggiunto `.gitattributes` con LF e confronto che ignora CRLF.
+- Gli script non partivano se avviati da un percorso con link simbolici (per esempio `/var` su macOS o cartelle di skill collegate): uscivano con 0 senza fare nulla.
+- `architecture-docs` su progetti Next.js con `app/`, `components/` e `lib/` nella radice analizzava solo `app/` e ignorava gli alias `@/`; ora legge tutte le cartelle e gli alias di `tsconfig.json`.
+- Lo schema SQL in `db/schema.sql` non veniva trovato; i progetti Python senza `pyproject.toml` non venivano riconosciuti.
+- L'hook promemoria non vedeva i file nuovi dentro cartelle non ancora tracciate.
+- Il PDF aveva la prima pagina quasi vuota.
+
+### Aggiunto
+
+- Test per generatore, controllo di freschezza, PDF e hook (`tests/docs.test.mjs`); in CI il test del PDF è obbligatorio.
+- Prova di `install.ps1 --dry-run` nella CI su Windows.
+- Supporto a Brave come motore PDF, ripetizione con `--no-sandbox` dove Chrome lo richiede e controllo che il file prodotto sia davvero un PDF.
+
 ## [0.1.0] - 2026-12-01
 
 ### Aggiunto

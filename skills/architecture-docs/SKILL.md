@@ -20,9 +20,10 @@ Produce la documentazione di architettura a partire dal codice sorgente, che res
    ```bash
    node <cartella-di-questa-skill>/scripts/generate.mjs --project .
    ```
-   - JS/TS: usa `dependency-cruiser` se è installato nel progetto (`node_modules/.bin/depcruise`), altrimenti `madge`, altrimenti uno scanner interno degli import relativi.
-   - Python: usa `pydeps` se è nel PATH, altrimenti uno scanner interno degli import.
-   - Schema: `prisma/schema.prisma` oppure file `.sql` in `migrations/`, `db/migrations/`, `supabase/migrations/`, `prisma/migrations/`.
+   - JS/TS: usa `dependency-cruiser` se è installato nel progetto (`node_modules/.bin/depcruise`), altrimenti `madge`, altrimenti uno scanner interno degli import relativi e degli alias di `tsconfig.json` / `jsconfig.json` (per esempio `@/`). Analizza `src/` se esiste, altrimenti tutte le cartelle di primo livello abituali (`app/`, `pages/`, `components/`, `lib/`, `hooks/`, `utils/`, `server/`, `services/`, `features/`, `modules/`).
+   - Python: rilevato anche senza `pyproject.toml`, se ci sono file `.py`.
+   - Grafo Python: `pydeps` se è nel PATH, altrimenti uno scanner interno degli import.
+   - Schema: `prisma/schema.prisma` oppure file `.sql` in `migrations/`, `db/`, `database/`, `sql/`, `supabase/migrations/`, `prisma/migrations/` o un `schema.sql` nella radice.
 3. Assembla documento e PDF:
    ```bash
    node <cartella-di-questa-skill>/scripts/build-docs.mjs --project .

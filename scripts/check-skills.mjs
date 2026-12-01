@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Validate every kit skill: SKILL.md exists, frontmatter has name and description,
 // name matches the folder, description has no angle brackets, required sections exist.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,7 +35,7 @@ export function checkSkillDir(dir, { requireSections = true } = {}) {
   return errs;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain()) {
   const base = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'skills');
   const dirs = readdirSync(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(base, d.name));
   const errs = dirs.flatMap((d) => checkSkillDir(d, { requireSections: !process.argv[2] }));
@@ -44,4 +44,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   console.log(`check-skills: ${dirs.length} skill valide.`);
+}
+
+// True when this file is the entry script. Compares real paths so symlinked
+// locations (e.g. /var -> /private/var on macOS, linked skill folders) still match.
+function isMain() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
 }

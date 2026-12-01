@@ -6,7 +6,7 @@
 // Usage: node check.mjs [--project <dir>] [--generator <path-to-generate.mjs>]
 // Exit codes: 0 up to date, 1 stale or missing, 2 usage/setup error.
 
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -62,4 +62,14 @@ async function cli() {
   console.log('docs-freshness-check: documentazione generata aggiornata.');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli();
+if (isMain()) cli();
+
+// True when this file is the entry script. Compares real paths so symlinked
+// locations (e.g. /var -> /private/var on macOS, linked skill folders) still match.
+function isMain() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}

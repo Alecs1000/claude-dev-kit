@@ -12,14 +12,14 @@
 // Usage: node build-docs.mjs [--project <dir>] [--generate] [--require-pdf]
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
-function which(cmd, project) {
+export function which(cmd, project) {
   const local = join(project, 'node_modules', '.bin', cmd);
   if (existsSync(local)) return local;
   try {
@@ -30,12 +30,13 @@ function which(cmd, project) {
   }
 }
 
-function findBrowser() {
+export function findBrowser() {
   if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
   const candidates = [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/Applications/Chromium.app/Contents/MacOS/Chromium',
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   ];
@@ -92,7 +93,7 @@ export function build(project, { requirePdf = false } = {}) {
 <html lang="it"><head><meta charset="utf-8"><title>Documentazione di architettura</title>
 <style>
 body{font:14px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:60rem;color:#111}
-h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:2rem;break-before:page}
+h1{font-size:1.6rem}h2{font-size:1.2rem;margin-top:2rem}section+section{break-before:page}
 pre{background:#f5f5f5;padding:1rem;white-space:pre-wrap;font-size:11px}
 svg{max-width:100%;height:auto}.src{color:#555;font-size:12px}
 </style></head><body>
@@ -113,12 +114,27 @@ ${parts.join('\n')}
       execFileSync(typst, ['compile', join(out, 'architecture.typ'), join(out, 'architecture.pdf')], { stdio: 'ignore' });
       pdf = 'typst';
     } else if (browser) {
-      execFileSync(browser, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${join(out, 'architecture.pdf')}`, pathToFileURL(join(out, 'architecture.html')).href], { stdio: 'ignore', timeout: 120000 });
+      const args = ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${join(out, 'architecture.pdf')}`, pathToFileURL(join(out, 'architecture.html')).href];
+      try {
+        execFileSync(browser, args, { stdio: 'ignore', timeout: 120000 });
+      } catch {
+        // Some Linux hosts (containers, CI with restricted user namespaces) need --no-sandbox.
+        // The page is a local file generated above, so the sandbox adds little here.
+        execFileSync(browser, ['--no-sandbox', ...args], { stdio: 'ignore', timeout: 120000 });
+      }
       pdf = 'browser';
     }
   } catch (err) {
     log.push(`creazione PDF fallita: ${err.message.split('\n')[0]}`);
     pdf = null;
+  }
+  if (pdf) {
+    const file = join(out, 'architecture.pdf');
+    const ok = existsSync(file) && readFileSync(file).subarray(0, 5).toString() === '%PDF-';
+    if (!ok) {
+      log.push(`il motore ${pdf} non ha prodotto un PDF valido`);
+      pdf = null;
+    }
   }
   if (pdf) log.push(`PDF creato con ${pdf}: docs/generated/architecture.pdf`);
   else {
@@ -150,4 +166,14 @@ function cli() {
   });
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli();
+if (isMain()) cli();
+
+// True when this file is the entry script. Compares real paths so symlinked
+// locations (e.g. /var -> /private/var on macOS, linked skill folders) still match.
+function isMain() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}

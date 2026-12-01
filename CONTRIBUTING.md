@@ -14,7 +14,7 @@ Grazie per voler migliorare il kit. Poche regole, per mantenerlo affidabile per 
 3. Prima di aprire la pull request:
    ```bash
    node scripts/check-skills.mjs
-   node --test tests/installer.test.mjs
+   node --test tests/installer.test.mjs tests/docs.test.mjs
    node install/install.mjs --dry-run
    node scripts/docs-freshness.mjs --project examples/sample-project
    ```

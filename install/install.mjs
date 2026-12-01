@@ -4,7 +4,7 @@
 // Never installs hooks. Never runs plugin installs: it prints the commands instead.
 // User-facing messages are in Italian, code and comments in English.
 
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -270,7 +270,7 @@ function entryFor(item, ref, hash) {
   return e;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMain()) {
   main().then(
     (code) => process.exit(code),
     (err) => {
@@ -278,4 +278,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exit(1);
     },
   );
+}
+
+// True when this file is the entry script. Compares real paths so symlinked
+// locations (e.g. /var -> /private/var on macOS, linked skill folders) still match.
+function isMain() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
 }

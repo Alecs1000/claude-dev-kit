@@ -13,7 +13,7 @@
 // Usage: node generate.mjs [--project <dir>] [--out <dir>]
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -64,7 +64,8 @@ export function detectStack(project) {
     dependencyTool: null,
   };
   if (pkg) stack.languages.push(existsSync(join(project, 'tsconfig.json')) || deps.typescript ? 'typescript' : 'javascript');
-  if (['pyproject.toml', 'requirements.txt', 'setup.py'].some((f) => existsSync(join(project, f)))) stack.languages.push('python');
+  const pyMarkers = ['pyproject.toml', 'requirements.txt', 'setup.py'].some((f) => existsSync(join(project, f)));
+  if (pyMarkers || walk(project, (n) => n.endsWith('.py')).length) stack.languages.push('python');
   for (const fw of ['next', 'react', 'vue', 'svelte', '@sveltejs/kit', 'express', 'fastify', 'hono', '@nestjs/core']) {
     if (deps[fw]) stack.frameworks.push(fw);
   }
@@ -81,43 +82,97 @@ export function detectStack(project) {
   return stack;
 }
 
+// SQL schema sources: migration folders, db/ or database/ folders, or a top-level schema.sql.
 function findSqlMigrations(project) {
-  const dirs = ['migrations', 'db/migrations', 'database/migrations', 'supabase/migrations', 'prisma/migrations'];
-  return dirs
+  const dirs = ['migrations', 'db', 'database', 'sql', 'supabase/migrations', 'prisma/migrations'];
+  const files = dirs
     .map((d) => join(project, d))
     .filter(existsSync)
     .flatMap((d) => walk(d, (n) => n.endsWith('.sql')));
+  if (existsSync(join(project, 'schema.sql'))) files.push(join(project, 'schema.sql'));
+  return [...new Set(files)].sort();
 }
 
-function sourceRoot(project) {
-  for (const d of ['src', 'app', 'lib']) if (existsSync(join(project, d))) return join(project, d);
-  return project;
+// Source folders. `src` wins when present; otherwise every conventional top-level
+// folder (Next.js and similar keep app/, components/ and lib/ side by side).
+const ROOT_DIRS = ['app', 'pages', 'components', 'lib', 'hooks', 'utils', 'server', 'services', 'features', 'modules'];
+export function sourceRoots(project) {
+  if (existsSync(join(project, 'src'))) return [join(project, 'src')];
+  const found = ROOT_DIRS.map((d) => join(project, d)).filter(existsSync);
+  return found.length ? found : [project];
+}
+
+// Strip // and /* */ comments plus trailing commas so tsconfig.json can be parsed.
+function readJsonc(path) {
+  try {
+    const text = readFileSync(path, 'utf8')
+      .replace(/("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str || '')
+      .replace(/,(\s*[}\]])/g, '$1');
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+// Path aliases from tsconfig/jsconfig compilerOptions.paths, e.g. "@/*": ["./*"].
+export function readAliases(project) {
+  for (const name of ['tsconfig.json', 'jsconfig.json']) {
+    const cfg = readJsonc(join(project, name));
+    const opts = cfg?.compilerOptions;
+    if (!opts?.paths) continue;
+    const base = join(project, opts.baseUrl || '.');
+    return Object.entries(opts.paths)
+      .filter(([, targets]) => Array.isArray(targets) && targets.length)
+      .map(([key, targets]) => ({
+        prefix: key.replace(/\*$/, ''),
+        wildcard: key.endsWith('*'),
+        targets: targets.map((t) => join(base, t.replace(/\*$/, ''))),
+      }))
+      .sort((a, b) => b.prefix.length - a.prefix.length);
+  }
+  return [];
 }
 
 // ---------- dependency graph ----------
 
-function resolveJsImport(fromFile, spec, files) {
-  if (!spec.startsWith('.')) return null;
-  const base = normalize(join(dirname(fromFile), spec));
-  const candidates = [base, ...JS_EXT.map((e) => base + e), ...JS_EXT.map((e) => join(base, 'index' + e))];
+function candidatesFor(base) {
+  const list = [base, ...JS_EXT.map((e) => base + e), ...JS_EXT.map((e) => join(base, 'index' + e))];
   // TS projects often import './x.js' that maps to './x.ts'.
   if (JS_EXT.includes(extname(base))) {
     const stem = base.slice(0, -extname(base).length);
-    candidates.push(...JS_EXT.map((e) => stem + e));
+    list.push(...JS_EXT.map((e) => stem + e));
   }
-  return candidates.find((c) => files.has(c)) || null;
+  return list;
+}
+
+export function resolveJsImport(fromFile, spec, files, aliases = []) {
+  const bases = [];
+  if (spec.startsWith('.')) bases.push(normalize(join(dirname(fromFile), spec)));
+  else {
+    const alias = aliases.find((a) => (a.wildcard ? spec.startsWith(a.prefix) : spec === a.prefix));
+    if (!alias) return null;
+    const rest = alias.wildcard ? spec.slice(alias.prefix.length) : '';
+    bases.push(...alias.targets.map((t) => normalize(join(t, rest))));
+  }
+  for (const base of bases) {
+    const hit = candidatesFor(base).find((c) => files.has(c));
+    if (hit) return hit;
+  }
+  return null;
 }
 
 function builtinJsGraph(project) {
-  const root = sourceRoot(project);
-  const list = walk(root, (n) => JS_EXT.includes(extname(n)) && !/\.(test|spec|stories)\./.test(n));
+  const aliases = readAliases(project);
+  const list = sourceRoots(project)
+    .flatMap((root) => walk(root, (n) => JS_EXT.includes(extname(n)) && !/\.(test|spec|stories)\./.test(n) && !n.endsWith('.d.ts')))
+    .sort();
   const files = new Set(list);
   const re = /(?:import|export)\s+(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)|import\(\s*['"]([^'"]+)['"]\s*\)/g;
   const edges = [];
   for (const f of list) {
     const text = readFileSync(f, 'utf8');
     for (const m of text.matchAll(re)) {
-      const target = resolveJsImport(f, m[1] || m[2] || m[3], files);
+      const target = resolveJsImport(f, m[1] || m[2] || m[3], files, aliases);
       if (target) edges.push([posix(relative(project, f)), posix(relative(project, target))]);
     }
   }
@@ -141,8 +196,8 @@ function builtinPythonGraph(project) {
 
 function depcruiseGraph(project) {
   const bin = join(project, 'node_modules', '.bin', 'depcruise');
-  const root = posix(relative(project, sourceRoot(project))) || '.';
-  const raw = execFileSync(bin, [root, '--output-type', 'json', '--exclude', 'node_modules'], { cwd: project, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const roots = sourceRoots(project).map((r) => posix(relative(project, r)) || '.');
+  const raw = execFileSync(bin, [...roots, '--output-type', 'json', '--exclude', 'node_modules'], { cwd: project, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const data = JSON.parse(raw);
   const nodes = data.modules.filter((m) => !m.coreModule && !m.couldNotResolve && !/node_modules/.test(m.source)).map((m) => m.source);
   const keep = new Set(nodes);
@@ -152,11 +207,16 @@ function depcruiseGraph(project) {
 
 function madgeGraph(project) {
   const bin = join(project, 'node_modules', '.bin', 'madge');
-  const root = posix(relative(project, sourceRoot(project))) || '.';
-  const data = JSON.parse(execFileSync(bin, ['--json', root], { cwd: project, encoding: 'utf8' }));
-  const prefix = root === '.' ? '' : root + '/';
-  const nodes = Object.keys(data).map((k) => prefix + k);
-  const edges = Object.entries(data).flatMap(([k, v]) => v.map((t) => [prefix + k, prefix + t]));
+  const nodes = [];
+  const edges = [];
+  // One run per root: madge keys are relative to the folder it was given.
+  for (const r of sourceRoots(project)) {
+    const root = posix(relative(project, r)) || '.';
+    const data = JSON.parse(execFileSync(bin, ['--json', root], { cwd: project, encoding: 'utf8' }));
+    const prefix = root === '.' ? '' : root + '/';
+    nodes.push(...Object.keys(data).map((k) => prefix + k));
+    edges.push(...Object.entries(data).flatMap(([k, v]) => v.map((t) => [prefix + k, prefix + t])));
+  }
   return { nodes, edges };
 }
 
@@ -258,11 +318,15 @@ function erToMermaid(er) {
 function architectureD2(project, stack, schemaKind) {
   const pkg = readJson(join(project, 'package.json'));
   const title = (pkg && pkg.name) || posix(project).split('/').pop();
-  const root = sourceRoot(project);
-  const components = readdirSync(root, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && !SKIP_DIRS.has(e.name) && !e.name.startsWith('.'))
-    .map((e) => e.name)
-    .sort();
+  const roots = sourceRoots(project);
+  // Single src/ root: its subfolders are the components. Several roots: each root is one.
+  const components =
+    roots.length === 1
+      ? readdirSync(roots[0], { withFileTypes: true })
+          .filter((e) => e.isDirectory() && !SKIP_DIRS.has(e.name) && !e.name.startsWith('.'))
+          .map((e) => e.name)
+          .sort()
+      : roots.map((r) => posix(relative(project, r))).sort();
   const q = (s) => JSON.stringify(s);
   const lines = [`# ${HEADER}`, `direction: right`, `title: ${q(title)} {near: top-center; shape: text}`, '', 'user: Utente {shape: person}', '', 'app: {', `  label: ${q(`${title} (${[...stack.languages, ...stack.frameworks].join(', ') || 'stack non rilevato'})`)}`];
   for (const c of components) lines.push(`  ${c.replace(/[^\w-]/g, '_')}: ${q(c)}`);
@@ -312,4 +376,14 @@ function cli() {
   console.log(`architecture-docs: scritti ${res.files.length} file in ${posix(relative(process.cwd(), out)) || '.'}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli();
+if (isMain()) cli();
+
+// True when this file is the entry script. Compares real paths so symlinked
+// locations (e.g. /var -> /private/var on macOS, linked skill folders) still match.
+function isMain() {
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
