@@ -67,7 +67,7 @@ jobs:
         run: node install/install.mjs --dry-run --home "$RUNNER_TEMP/home"
       - name: Docs freshness on the examples
         run: |
-          node scripts/docs-freshness.mjs --project examples/sample-project
+          node scripts/docs-freshness.mjs --project tests/fixtures/sample-project
           node scripts/docs-freshness.mjs --project examples/studio-booking
       - name: PowerShell wrapper dry-run
         if: runner.os == 'Windows'

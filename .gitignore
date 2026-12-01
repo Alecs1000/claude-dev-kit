@@ -1,6 +1,10 @@
 node_modules/
 .DS_Store
-# Rendered output of the examples (text sources in docs/generated stay committed)
+# Rendered output of the examples and fixtures (text sources in docs/generated stay committed)
+tests/fixtures/*/docs/generated/*.html
+tests/fixtures/*/docs/generated/*.typ
+tests/fixtures/*/docs/generated/*.svg
+tests/fixtures/*/docs/generated/*.pdf
 examples/*/docs/generated/*.html
 examples/*/docs/generated/*.typ
 examples/*/docs/generated/*.svg

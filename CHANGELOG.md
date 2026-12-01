@@ -4,6 +4,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 
 ## [Unreleased]
 
+### Rimosso
+
+- `redesign-existing-projects`: l'autore l'ha ritirata e le sue funzioni sono in `design-taste-frontend`, che il kit installa già. Chi l'ha installata può cancellare `~/.claude/skills/redesign-existing-projects`.
+- Token e segreto `CLAUDE_KIT_TOKEN` dal modello di CI: il repository è pubblico.
+
+### Modificato
+
+- Licenza MIT con titolare Alessio Romanello.
+- Il modello di CI per i progetti scarica il kit fissato a un commit invece che da `main`.
+- `examples/sample-project` spostato in `tests/fixtures/sample-project`: serve solo ai test. L'esempio da provare è `examples/studio-booking`.
+
 ### Corretto
 
 - Su Windows gli strumenti installati con npm (`mmdc`, `depcruise`, `madge`, `eslint`) non partivano: Node non avvia i file `.cmd` senza shell. Ora vengono avviati tramite `cmd.exe` con gli argomenti protetti.
@@ -35,7 +46,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it-IT/1.1.0/). Versioni: 
 ### Aggiunto
 
 - Installatore Node (`install/install.mjs`) con wrapper `install.sh` e `install.ps1`: `--scope`, `--only`, `--update`, `--dry-run`, `--list`, backup in `~/.claude/backups/`, lock file `.claude-kit.lock.json`, esecuzioni idempotenti.
-- `skills.manifest.json` con 26 voci upstream. Commit fissati (risolti con `git ls-remote` il 2026-12-01):
+- `skills.manifest.json` con 26 voci upstream (25 dopo la rimozione di `redesign-existing-projects`). Commit fissati (risolti con `git ls-remote` il 2026-12-01):
   - `emilkowalski/skills` `cdc447ac47ade70daa931b5134a56f9ba0b26e95` (apple-design)
   - `petergyang/no-ai-slop` `000650b156983f5159695b441477f4e63b25dc85`
   - `anthropics/skills` `e4bb5d960d87126ff3b3a8af1a104b7db67560ba` (frontend-design, pdf, docx)

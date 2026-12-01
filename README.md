@@ -26,7 +26,6 @@ Le skill del kit sono i generatori: leggono la fonte e scrivono i derivati. I fi
 | `design-taste-frontend` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill) | MIT | git | Taste Skill v2: principi anti-generico per siti e landing page |
 | `high-end-visual-design` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill) | MIT | git | Variante Taste Skill: stile curato e morbido (attivata solo per nome) |
 | `minimalist-ui` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill) | MIT | git | Variante Taste Skill: UI editoriale minimalista (attivata solo per nome) |
-| `redesign-existing-projects` | [leonxlnx/taste-skill](https://github.com/leonxlnx/taste-skill) | MIT | git | Variante Taste Skill per redesign; l'autore la considera ritirata |
 | `brandkit` | [Leonxlnx/imagegen-skills](https://github.com/Leonxlnx/imagegen-skills) | MIT | git | Generazione di brand kit e linee guida visive |
 | `cook` | [Leonxlnx/cook](https://github.com/Leonxlnx/cook) | MIT | git | Build visive iterative che devono corrispondere a riferimenti |
 | `unlazy` | [Leonxlnx/unlazy](https://github.com/Leonxlnx/unlazy) | MIT | git | Gate di completamento per lavori lunghi e complessi |
@@ -58,8 +57,8 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 | `templates/CLAUDE.md` | Regole di progetto da copiare nel repository |
 | `templates/gitignore-additions.txt` | Righe da aggiungere al `.gitignore` (`cook/`, stato degli agenti) |
 | `templates/github-workflow-docs.yml` | Workflow di CI per `docs-freshness-check` |
+| `tests/` | Test di installatore, generatori, PDF e hook; `tests/fixtures/sample-project` è il progetto minimo che usano |
 | `scripts/` | `build-docs.mjs`, `docs-freshness.mjs`, `check-skills.mjs` |
-| `examples/sample-project/` | Progetto minimo usato dai test di generatori e CI |
 | `examples/studio-booking/` | App Next.js di prova (prenotazione sale prove) per provare tutti i comandi del kit: vedi il suo README |
 
 ## Requisiti
@@ -75,7 +74,7 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 
 ## Installazione
 
-Clona il repository (privato: serve l'accesso su GitHub) e lancia l'installatore:
+Clona il repository e lancia l'installatore:
 
 ```bash
 git clone https://github.com/Alecs1000/claude-dev-kit.git && cd claude-dev-kit
@@ -226,7 +225,7 @@ Aggiungi `.unlazy/` e `.unlazy-hook-state.json` al `.gitignore` (sono già in `t
 
 ## Crediti e licenze
 
-Il codice di questo kit è rilasciato con licenza MIT (vedi [LICENSE](LICENSE); TODO: confermare il titolare del copyright). Le skill upstream restano dei rispettivi autori e con le rispettive licenze; l'installatore le scarica dalla fonte, il kit non ne contiene copie.
+Il codice di questo kit è rilasciato con licenza MIT, © 2026 Alessio Romanello (vedi [LICENSE](LICENSE)). Le skill upstream restano dei rispettivi autori e con le rispettive licenze; l'installatore le scarica dalla fonte, il kit non ne contiene copie.
 
 | Progetto | Autore | Link | Licenza |
 |---|---|---|---|
@@ -270,10 +269,9 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request
 
 ## Stato del progetto
 
-Versione 0.1.0, non ancora pubblicata. `TODO` aperti:
+Versione 0.1.0, più le modifiche elencate in `Unreleased` nel [CHANGELOG](CHANGELOG.md).
 
-- [ ] Il repository è privato: per usarlo nella CI di altri progetti serve un token con accesso in lettura (vedi `templates/github-workflow-docs.yml`).
-- [ ] Titolare del copyright nella licenza MIT del kit.
-- [ ] Lingua delle risposte e dei commenti nel template `CLAUDE.md` (decisione del team).
-- [ ] `redesign-existing-projects` è ritirata upstream: decidere se tenerla.
-- [ ] Le varianti Taste Skill (`high-end-visual-design`, `minimalist-ui`, `redesign-existing-projects`) sono fissate all'ultimo commit che le contiene (`b9ca2fd`); upstream non le mantiene più.
+Limiti noti:
+
+- Le varianti Taste Skill `high-end-visual-design` e `minimalist-ui` sono fissate all'ultimo commit che le contiene (`b9ca2fd`): l'autore non le aggiorna più.
+- Il diagramma di architettura generato è uno scheletro (cartelle principali e database); per un diagramma più ricco serve un file D2 scritto a mano fuori da `docs/generated/`.

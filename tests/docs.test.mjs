@@ -14,7 +14,7 @@ import { aspectRatio, build, findBrowser, run, which } from '../skills/architect
 import { check } from '../skills/docs-freshness-check/scripts/check.mjs';
 
 const KIT = fileURLToPath(new URL('..', import.meta.url));
-const SAMPLE = join(KIT, 'examples', 'sample-project');
+const SAMPLE = join(KIT, 'tests', 'fixtures', 'sample-project');
 const GENERATOR = join(KIT, 'skills', 'architecture-docs', 'scripts', 'generate.mjs');
 const tmp = () => mkdtempSync(join(tmpdir(), 'kit-docs-'));
 const write = (root, rel, text) => {

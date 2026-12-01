@@ -7,8 +7,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "install-kit": "node install/install.mjs",
-    "test": "node scripts/check-skills.mjs && node --test tests/installer.test.mjs tests/docs.test.mjs && node scripts/docs-freshness.mjs --project examples/sample-project && node scripts/docs-freshness.mjs --project examples/studio-booking",
-    "docs:sample": "node scripts/build-docs.mjs --project examples/sample-project",
+    "test": "node scripts/check-skills.mjs && node --test tests/installer.test.mjs tests/docs.test.mjs && node scripts/docs-freshness.mjs --project tests/fixtures/sample-project && node scripts/docs-freshness.mjs --project examples/studio-booking",
     "docs:example": "node scripts/build-docs.mjs --project examples/studio-booking"
   },
   "license": "MIT"

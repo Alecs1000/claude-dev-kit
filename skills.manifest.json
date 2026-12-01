@@ -86,19 +86,6 @@
       "notes": "Taste Skill variant, pinned to the last commit that contains it (see high-end-visual-design). Upstream describes it as an opt-in classic style that runs only when called by name."
     },
     {
-      "name": "redesign-existing-projects",
-      "category": "design",
-      "source": {
-        "type": "git",
-        "url": "https://github.com/leonxlnx/taste-skill",
-        "path": "skills/redesign-skill"
-      },
-      "ref": "b9ca2fd8047f4c72d7da90ebc1c1203e57c72cd2",
-      "license": "MIT",
-      "install_scope": "user",
-      "notes": "Taste Skill variant, pinned to the last commit that contains it (see high-end-visual-design). Upstream marks it retired: redesigns are now part of design-taste-frontend. Kept because the team asked for it; consider removing."
-    },
-    {
       "name": "brandkit",
       "category": "design",
       "source": {

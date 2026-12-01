@@ -16,7 +16,7 @@ Grazie per voler migliorare il kit. Poche regole, per mantenerlo affidabile per 
    node scripts/check-skills.mjs
    node --test tests/installer.test.mjs tests/docs.test.mjs
    node install/install.mjs --dry-run
-   node scripts/docs-freshness.mjs --project examples/sample-project
+   node scripts/docs-freshness.mjs --project tests/fixtures/sample-project
    ```
 4. Aggiorna `CHANGELOG.md` nella sezione `Unreleased`.
 
