@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+# Rendered output of the sample project (text sources stay committed)
+examples/sample-project/docs/generated/*.html
+examples/sample-project/docs/generated/*.typ
+examples/sample-project/docs/generated/*.svg
+examples/sample-project/docs/generated/*.pdf

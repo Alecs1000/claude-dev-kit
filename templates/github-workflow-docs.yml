@@ -1,0 +1,23 @@
+# Copy to .github/workflows/docs-freshness.yml in your project.
+# Fails the build when docs/generated is out of date.
+name: docs-freshness
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Install the same optional tools you use locally (dependency-cruiser, madge...) as devDependencies.
+      - run: npm ci
+        if: hashFiles('package-lock.json') != ''
+      # TODO: replace the clone with your team's claude-dev-kit repository URL and a pinned commit.
+      - run: git clone --depth 1 TODO_KIT_REPO_URL "$RUNNER_TEMP/claude-dev-kit"
+      - run: node "$RUNNER_TEMP/claude-dev-kit/skills/docs-freshness-check/scripts/check.mjs" --project .

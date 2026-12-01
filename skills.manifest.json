@@ -1,0 +1,349 @@
+{
+  "$comment": "Upstream skills installed by install/install.mjs. Every git entry is pinned to a commit SHA resolved with git ls-remote on 2026-12-01. Plugin entries are never installed automatically: the installer prints the command to run.",
+  "version": 1,
+  "marketplaces": {
+    "knowledge-work-plugins": "anthropics/knowledge-work-plugins",
+    "vercel": "vercel/vercel-plugin",
+    "smart-task-router": "celiktech24-cell/smart-task-router"
+  },
+  "skills": [
+    {
+      "name": "apple-design",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/emilkowalski/skills",
+        "path": "skills/apple-design"
+      },
+      "ref": "cdc447ac47ade70daa931b5134a56f9ba0b26e95",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "UI/UX reviewer based on Apple Human Interface Guidelines. Author: Emil Kowalski. Listed on ui-skills.com."
+    },
+    {
+      "name": "no-ai-slop",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/petergyang/no-ai-slop",
+        "path": "skills/no-ai-slop"
+      },
+      "ref": "000650b156983f5159695b441477f4e63b25dc85",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Edits drafts into clearer, less generic writing. Author: Peter Yang."
+    },
+    {
+      "name": "frontend-design",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/anthropics/skills",
+        "path": "skills/frontend-design"
+      },
+      "ref": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Distinctive visual direction for new UIs. License file: skills/frontend-design/LICENSE.txt."
+    },
+    {
+      "name": "design-taste-frontend",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/leonxlnx/taste-skill",
+        "path": "skills/taste-skill"
+      },
+      "ref": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Taste Skill v2: anti-generic principles for websites and landing pages. Author: Leon Lin (leonxlnx)."
+    },
+    {
+      "name": "high-end-visual-design",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/leonxlnx/taste-skill",
+        "path": "skills/soft-skill"
+      },
+      "ref": "b9ca2fd8047f4c72d7da90ebc1c1203e57c72cd2",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Taste Skill variant. Upstream removed the variants from HEAD in commit 825e306 (v2.1.1, 'one skill'); pinned to its parent, the last commit that contains them. Upstream describes it as an opt-in classic style that runs only when called by name."
+    },
+    {
+      "name": "minimalist-ui",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/leonxlnx/taste-skill",
+        "path": "skills/minimalist-skill"
+      },
+      "ref": "b9ca2fd8047f4c72d7da90ebc1c1203e57c72cd2",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Taste Skill variant, pinned to the last commit that contains it (see high-end-visual-design). Upstream describes it as an opt-in classic style that runs only when called by name."
+    },
+    {
+      "name": "redesign-existing-projects",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/leonxlnx/taste-skill",
+        "path": "skills/redesign-skill"
+      },
+      "ref": "b9ca2fd8047f4c72d7da90ebc1c1203e57c72cd2",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Taste Skill variant, pinned to the last commit that contains it (see high-end-visual-design). Upstream marks it retired: redesigns are now part of design-taste-frontend. Kept because the team asked for it; consider removing."
+    },
+    {
+      "name": "brandkit",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/Leonxlnx/imagegen-skills",
+        "path": "skills/brandkit"
+      },
+      "ref": "beb16b0d0f4dae9a6f5cb04ea41e97b93a54ab8e",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Brand-kit image generation. Moved by upstream from taste-skill to Leonxlnx/imagegen-skills (the taste-skill copy only points there). Author: Leon Lin."
+    },
+    {
+      "name": "cook",
+      "category": "design",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/Leonxlnx/cook",
+        "path": "."
+      },
+      "ref": "b23cac6fd9439dfddcab61b14808e7bf72549b46",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Iterative visual builds that must match references. Author: Leon Lin. Contains SKILL.md, references/, templates/, scripts/side-by-side.mjs. The script needs Node 18+ and ffmpeg on PATH. Add cook/ to .gitignore in projects that use it."
+    },
+    {
+      "name": "design-critique",
+      "category": "design",
+      "source": {
+        "type": "plugin",
+        "plugin": "design@knowledge-work-plugins",
+        "path": "design/skills/design-critique"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Installed together with design-handoff, accessibility-review, ux-copy and design-system by the design plugin."
+    },
+    {
+      "name": "design-handoff",
+      "category": "design",
+      "source": {
+        "type": "plugin",
+        "plugin": "design@knowledge-work-plugins",
+        "path": "design/skills/design-handoff"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the design plugin."
+    },
+    {
+      "name": "accessibility-review",
+      "category": "design",
+      "source": {
+        "type": "plugin",
+        "plugin": "design@knowledge-work-plugins",
+        "path": "design/skills/accessibility-review"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the design plugin."
+    },
+    {
+      "name": "ux-copy",
+      "category": "design",
+      "source": {
+        "type": "plugin",
+        "plugin": "design@knowledge-work-plugins",
+        "path": "design/skills/ux-copy"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the design plugin."
+    },
+    {
+      "name": "design-system",
+      "category": "design",
+      "source": {
+        "type": "plugin",
+        "plugin": "design@knowledge-work-plugins",
+        "path": "design/skills/design-system"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the design plugin."
+    },
+    {
+      "name": "smart-task-router",
+      "category": "workflow",
+      "source": {
+        "type": "plugin",
+        "plugin": "smart-task-router@smart-task-router",
+        "path": "skills/smart-task-router"
+      },
+      "ref": null,
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Plans and routes tasks by model and effort. Ships subagents too, so it is installed as a plugin rather than copied as a bare skill."
+    },
+    {
+      "name": "unlazy",
+      "category": "workflow",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/Leonxlnx/unlazy",
+        "path": "."
+      },
+      "ref": "16671491f6679ad9378f52604d3bc2415b4120c7",
+      "license": "MIT",
+      "install_scope": "user",
+      "notes": "Anti-abandonment skill for complex work. Author: Leon Lin. scripts/gate-check.mjs needs Node 16+ and has no runtime dependencies. The Claude Code Stop hook (scripts/install-hooks.mjs) is optional and is NEVER installed by this kit: see the README section on optional hooks."
+    },
+    {
+      "name": "code-review",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/code-review"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Installed together with debug, documentation, testing-strategy, architecture, system-design and deploy-checklist by the engineering plugin."
+    },
+    {
+      "name": "debug",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/debug"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "documentation",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/documentation"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "testing-strategy",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/testing-strategy"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "architecture",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/architecture"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "system-design",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/system-design"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "deploy-checklist",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "engineering@knowledge-work-plugins",
+        "path": "engineering/skills/deploy-checklist"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Part of the engineering plugin."
+    },
+    {
+      "name": "react-best-practices",
+      "category": "engineering",
+      "source": {
+        "type": "plugin",
+        "plugin": "vercel-plugin@vercel",
+        "path": "skills/react-best-practices"
+      },
+      "ref": null,
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Exposed as vercel:react-best-practices. The Vercel plugin also adds session hooks and many other skills."
+    },
+    {
+      "name": "pdf",
+      "category": "documents",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/anthropics/skills",
+        "path": "skills/pdf"
+      },
+      "ref": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Read and generate PDF files. License file: skills/pdf/LICENSE.txt."
+    },
+    {
+      "name": "docx",
+      "category": "documents",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/anthropics/skills",
+        "path": "skills/docx"
+      },
+      "ref": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "license": "Apache-2.0",
+      "install_scope": "user",
+      "notes": "Read and generate Word files. License file: skills/docx/LICENSE.txt."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "sample-shop",
+  "private": true,
+  "type": "module",
+  "description": "Tiny fixture used to test architecture-docs and docs-freshness-check.",
+  "dependencies": { "express": "4.21.2" },
+  "devDependencies": { "typescript": "5.6.3" }
+}

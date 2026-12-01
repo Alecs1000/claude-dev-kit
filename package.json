@@ -1,0 +1,14 @@
+{
+  "name": "claude-dev-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Curated Claude Code skills, slash commands, hooks and templates for a design and development team.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "install-kit": "node install/install.mjs",
+    "test": "node scripts/check-skills.mjs && node --test tests/installer.test.mjs && node scripts/docs-freshness.mjs --project examples/sample-project",
+    "docs:sample": "node scripts/build-docs.mjs --project examples/sample-project"
+  },
+  "license": "MIT"
+}

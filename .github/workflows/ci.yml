@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate kit skills
+        run: node scripts/check-skills.mjs
+      - name: Installer unit tests
+        run: node --test tests/installer.test.mjs
+      - name: Installer dry-run
+        run: node install/install.mjs --dry-run --home "${{ runner.temp }}/home"
+      - name: Docs freshness on the sample project
+        run: node scripts/docs-freshness.mjs --project examples/sample-project
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Real install into a temporary home, twice (idempotency)
+        run: |
+          node install/install.mjs --home "$RUNNER_TEMP/home"
+          cp "$RUNNER_TEMP/home/.claude/.claude-kit.lock.json" "$RUNNER_TEMP/lock1.json"
+          node install/install.mjs --home "$RUNNER_TEMP/home" | tee "$RUNNER_TEMP/second.txt"
+          grep -q "0 installate, 0 aggiornate" "$RUNNER_TEMP/second.txt"
+          cmp "$RUNNER_TEMP/lock1.json" "$RUNNER_TEMP/home/.claude/.claude-kit.lock.json"
+      - name: Unlazy gate-check and tests in the installed copy
+        working-directory: ${{ runner.temp }}/home/.claude/skills/unlazy
+        run: |
+          cp templates/gates-leaf.md "$RUNNER_TEMP/GATES.md"
+          node scripts/gate-check.mjs --status "$RUNNER_TEMP/GATES.md" || true
+          npm test

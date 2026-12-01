@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "Example Claude Code hooks for claude-dev-kit. Nothing here is active: the installer never copies hooks.",
+    "To enable a hook, copy its block from _disabled_hooks into the 'hooks' object of .claude/settings.local.json",
+    "(project, personal) or ~/.claude/settings.json (user), after reading what it runs. See README, section 'Hook opzionali'.",
+    "Replace PATH_TO_KIT with the absolute path of your claude-dev-kit checkout.",
+    "PostToolUse: runs the project's linter on the file Claude just edited (eslint, biome, stylelint or ruff, if present). Read-only, never --fix.",
+    "Stop: prints a reminder to run /docs when src/ or the schema changed and docs/generated did not. Never blocks, never edits."
+  ],
+  "hooks": {},
+  "_disabled_hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node PATH_TO_KIT/hooks/scripts/lint-changed-file.mjs",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node PATH_TO_KIT/hooks/scripts/docs-reminder.mjs",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "_unlazy_stop_hook_reference": [
+    "Unlazy Stop hook. DO NOT enable without the explicit consent of the person who owns these settings.",
+    "Unlazy ships its own installer. From the unlazy README (https://github.com/Leonxlnx/unlazy#optional-claude-code-stop-hook):",
+    "  node <path-to-skill>/scripts/install-hooks.mjs              # writes .claude/settings.local.json",
+    "  node <path-to-skill>/scripts/install-hooks.mjs --scope api",
+    "  node <path-to-skill>/scripts/install-hooks.mjs --uninstall",
+    "It blocks Stop while unlazy gates remain unmet, does not execute checks, and releases after six blocks without progress.",
+    "It backs up an existing settings file to <settings-file>.unlazy.bak before replacing it.",
+    "claude-dev-kit never runs install-hooks.mjs."
+  ]
+}
