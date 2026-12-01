@@ -14,6 +14,8 @@ import { parseArgs } from 'node:util';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEXT = /\.(d2|mmd|json|md)$/;
+// Ignore CRLF vs LF: Git on Windows may check committed files out with CRLF.
+const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 function findGenerator(explicit) {
   const candidates = [
@@ -34,7 +36,7 @@ export async function check(project, generatorPath) {
     const problems = [];
     for (const f of fresh) {
       if (!old.includes(f)) problems.push(`mancante: docs/generated/${f}`);
-      else if (readFileSync(join(tmp, f), 'utf8') !== readFileSync(join(committed, f), 'utf8')) problems.push(`non aggiornato: docs/generated/${f}`);
+      else if (read(join(tmp, f)) !== read(join(committed, f))) problems.push(`non aggiornato: docs/generated/${f}`);
     }
     for (const f of old) if (!fresh.includes(f)) problems.push(`obsoleto (da rimuovere): docs/generated/${f}`);
     return problems;

@@ -24,6 +24,10 @@ jobs:
         run: node install/install.mjs --dry-run --home "${{ runner.temp }}/home"
       - name: Docs freshness on the sample project
         run: node scripts/docs-freshness.mjs --project examples/sample-project
+      - name: PowerShell wrapper dry-run
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./install/install.ps1 --dry-run --home "${{ runner.temp }}/home-ps1"
 
   install:
     runs-on: ubuntu-latest
