@@ -74,7 +74,11 @@ Le voci **git** vengono copiate dall'installatore, fissate a un commit. Le voci 
 
 ## Installazione
 
-Clona il repository (TODO: URL del repository del team, non ancora pubblicato) e lancia l'installatore.
+Clona il repository (privato: serve l'accesso su GitHub) e lancia l'installatore:
+
+```bash
+git clone https://github.com/Alecs1000/claude-dev-kit.git && cd claude-dev-kit
+```
 
 macOS / Linux:
 
@@ -263,7 +267,7 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md). In breve: una modifica per pull request
 
 Versione 0.1.0, non ancora pubblicata. `TODO` aperti:
 
-- [ ] URL del repository del team (sezione Installazione e `templates/github-workflow-docs.yml`).
+- [ ] Il repository è privato: per usarlo nella CI di altri progetti serve un token con accesso in lettura (vedi `templates/github-workflow-docs.yml`).
 - [ ] Titolare del copyright nella licenza MIT del kit.
 - [ ] Lingua delle risposte e dei commenti nel template `CLAUDE.md` (decisione del team).
 - [ ] `redesign-existing-projects` è ritirata upstream: decidere se tenerla.

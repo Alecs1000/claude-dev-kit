@@ -18,6 +18,13 @@ jobs:
       # Install the same optional tools you use locally (dependency-cruiser, madge...) as devDependencies.
       - run: npm ci
         if: hashFiles('package-lock.json') != ''
-      # TODO: replace the clone with your team's claude-dev-kit repository URL and a pinned commit.
-      - run: git clone --depth 1 TODO_KIT_REPO_URL "$RUNNER_TEMP/claude-dev-kit"
+      # claude-dev-kit is private: store a read-only token as the CLAUDE_KIT_TOKEN secret.
+      # Pin KIT_REF to a kit commit SHA so CI does not change when the kit does.
+      - uses: actions/checkout@v4
+        with:
+          repository: Alecs1000/claude-dev-kit
+          ref: main # TODO: replace with a pinned commit SHA
+          token: ${{ secrets.CLAUDE_KIT_TOKEN }}
+          path: .claude-dev-kit
+      - run: mv .claude-dev-kit "$RUNNER_TEMP/claude-dev-kit"
       - run: node "$RUNNER_TEMP/claude-dev-kit/skills/docs-freshness-check/scripts/check.mjs" --project .
